@@ -2,8 +2,6 @@
 //  Estimate_AppApp.swift
 //  Estimate App
 //
-//  Created by Tony Falco on 2/4/26.
-//
 
 import SwiftUI
 import SwiftData
@@ -12,7 +10,9 @@ import SwiftData
 struct Estimate_AppApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Estimate.self,
+            LineItem.self,
+            CompanySettings.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

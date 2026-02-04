@@ -2,65 +2,84 @@
 //  ContentView.swift
 //  Estimate App
 //
-//  Created by Tony Falco on 2/4/26.
-//
 
 import SwiftUI
 import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Query private var companySettings: [CompanySettings]
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
-            }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-#endif
-            .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+        Group {
+            if companySettings.isEmpty {
+                CompanySetupWrapperView()
+            } else {
+                AppFlowView()
             }
         }
+        .preferredColorScheme(.light)
+        .dynamicTypeSize(.large ... .accessibility3)
     }
 }
 
-#Preview {
-    ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+struct CompanySetupWrapperView: View {
+    @Environment(\.modelContext) private var modelContext
+    @State private var companyName = ""
+    @State private var phoneNumber = ""
+    @State private var defaultTaxRate = "8"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("Company Setup")
+                .font(AppStyles.titleFont)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 8)
+
+            Text("Enter your company details. You can change these later.")
+                .font(AppStyles.bodyFont)
+                .foregroundColor(.secondary)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Company name")
+                    .font(AppStyles.labelFont)
+                TextField("Your company name", text: $companyName)
+                    .textFieldStyle(.roundedBorder)
+                    .font(AppStyles.bodyFont)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Phone number")
+                    .font(AppStyles.labelFont)
+                TextField("Your phone number", text: $phoneNumber)
+                    .textFieldStyle(.roundedBorder)
+                    .font(AppStyles.bodyFont)
+                    .keyboardType(.phonePad)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Default tax rate (%)")
+                    .font(AppStyles.labelFont)
+                TextField("8", text: $defaultTaxRate)
+                    .textFieldStyle(.roundedBorder)
+                    .font(AppStyles.bodyFont)
+                    .keyboardType(.decimalPad)
+            }
+
+            Spacer()
+
+            Button("Done") {
+                let settings = CompanySettings(
+                    companyName: companyName,
+                    phoneNumber: phoneNumber,
+                    defaultTaxRate: Double(defaultTaxRate) ?? 8.0
+                )
+                modelContext.insert(settings)
+                try? modelContext.save()
+            }
+            .primaryButton()
+        }
+        .padding(24)
+        .background(Color.white)
+    }
 }
