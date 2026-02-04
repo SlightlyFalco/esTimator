@@ -23,7 +23,11 @@ struct AppFlowView: View {
     var body: some View {
         Group {
             if activeEstimate == nil {
-                HomeContentView(onNewEstimate: startNewEstimate, onDuplicateEstimate: duplicateEstimate)
+                HomeContentView(
+                    onNewEstimate: startNewEstimate,
+                    onDuplicateEstimate: duplicateEstimate,
+                    onEditEstimate: editEstimate
+                )
             } else if let estimate = activeEstimate {
                 NewEstimateFlowView(
                     estimate: estimate,
@@ -31,7 +35,8 @@ struct AppFlowView: View {
                     onDone: {
                         activeEstimate = nil
                         currentStep = .customerInfo
-                    }
+                    },
+                    onCancel: cancelFlow
                 )
             }
         }
@@ -42,6 +47,21 @@ struct AppFlowView: View {
         let estimate = Estimate()
         modelContext.insert(estimate)
         activeEstimate = estimate
+        currentStep = .customerInfo
+    }
+
+    private func editEstimate(_ estimate: Estimate) {
+        activeEstimate = estimate
+        currentStep = .customerInfo
+    }
+
+    private func cancelFlow() {
+        if let estimate = activeEstimate,
+           estimate.lineItems.isEmpty,
+           estimate.customerName.isEmpty {
+            modelContext.delete(estimate)
+        }
+        activeEstimate = nil
         currentStep = .customerInfo
     }
 
@@ -79,6 +99,7 @@ struct HomeContentView: View {
     @Query(sort: \Estimate.createdAt, order: .reverse) private var estimates: [Estimate]
     var onNewEstimate: () -> Void
     var onDuplicateEstimate: (Estimate) -> Void
+    var onEditEstimate: (Estimate) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -102,7 +123,16 @@ struct HomeContentView: View {
                 List {
                     ForEach(estimates) { estimate in
                         HStack {
-                            EstimateRowView(estimate: estimate)
+                            Button {
+                                if estimate.status == .draft {
+                                    onEditEstimate(estimate)
+                                } else {
+                                    onDuplicateEstimate(estimate)
+                                }
+                            } label: {
+                                EstimateRowView(estimate: estimate)
+                            }
+                            .buttonStyle(.plain)
                             Button("Duplicate") {
                                 onDuplicateEstimate(estimate)
                             }
@@ -130,6 +160,7 @@ struct NewEstimateFlowView: View {
     @Bindable var estimate: Estimate
     @Binding var step: NewEstimateStep
     var onDone: () -> Void
+    var onCancel: () -> Void
 
     @Query private var companySettings: [CompanySettings]
 
@@ -163,7 +194,7 @@ struct NewEstimateFlowView: View {
                 if step != .send {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") {
-                            onDone()
+                            onCancel()
                         }
                         .font(AppStyles.bodyFont)
                     }

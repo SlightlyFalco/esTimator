@@ -12,7 +12,7 @@ enum EstimateStatus: String, Codable {
 }
 
 @Model
-final class LineItem {
+final class LineItem: Identifiable {
     var id: UUID
     var name: String
     var quantity: Double
@@ -35,7 +35,7 @@ final class LineItem {
 }
 
 @Model
-final class Estimate {
+final class Estimate: Identifiable {
     var id: UUID
     var customerName: String
     var phoneNumber: String
